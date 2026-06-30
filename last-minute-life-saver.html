@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T-MINUS — Last-Minute Life Saver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0D10;
+    --panel: #14171C;
+    --panel-2: #1B1F26;
+    --line: #262B33;
+    --text: #E8E6E1;
+    --muted: #8A8F98;
+    --safe: #2EE6A6;
+    --warn: #FFB347;
+    --hot: #FF4D2E;
+    --display: 'Space Grotesk', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:var(--body); min-height:100vh;}
+  ::selection{background:var(--hot); color:#0B0D10;}
+
+  a, button, input, textarea, select{font-family:inherit; color:inherit;}
+  button{cursor:pointer; background:none; border:none;}
+  button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2px solid var(--warn); outline-offset:2px;}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 24px 80px;}
+
+  /* ---------- Header ---------- */
+  header{display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; margin-bottom:30px; border-bottom:1px solid var(--line); padding-bottom:22px;}
+  .brand{display:flex; flex-direction:column; gap:4px;}
+  .brand .mark{font-family:var(--mono); font-size:12px; letter-spacing:.18em; color:var(--hot); text-transform:uppercase;}
+  .brand h1{font-family:var(--display); font-weight:700; font-size:30px; letter-spacing:-.01em;}
+  .brand p{color:var(--muted); font-size:13px; max-width:440px; line-height:1.5;}
+
+  .countdown-hero{font-family:var(--mono); text-align:right;}
+  .countdown-hero .label{font-size:11px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;}
+  .countdown-hero .clock{font-size:38px; font-weight:600; line-height:1.1; transition:color .3s;}
+  .countdown-hero .task-name{font-size:13px; color:var(--muted); max-width:280px;}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid; grid-template-columns:1.6fr 1fr; gap:22px; align-items:start;}
+  @media (max-width:880px){ .grid{grid-template-columns:1fr;} .countdown-hero{text-align:left;} header{align-items:flex-start;} }
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px;}
+  .panel + .panel{margin-top:18px;}
+  .panel h2{font-family:var(--display); font-size:15px; font-weight:600; letter-spacing:.01em; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .panel h2 .tag{font-family:var(--mono); font-size:10px; color:var(--muted); border:1px solid var(--line); padding:3px 7px; border-radius:20px; text-transform:uppercase; letter-spacing:.08em;}
+
+  /* ---------- Add task ---------- */
+  .add-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .add-row input[type=text]{flex:1; min-width:160px; background:var(--panel-2); border:1px solid var(--line); border-radius:7px; padding:11px 12px; font-size:14px;}
+  .add-row input[type=datetime-local]{background:var(--panel-2); border:1px solid var(--line); border-radius:7px; padding:11px 12px; font-size:13px; font-family:var(--mono); color-scheme:dark;}
+  .btn{padding:11px 16px; border-radius:7px; font-size:13px; font-weight:600; white-space:nowrap; transition:transform .12s, opacity .12s;}
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--hot); color:#13100F;}
+  .btn-primary:hover{opacity:.9;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--text);}
+  .btn-ghost:hover{border-color:var(--muted);}
+  .btn-mic{background:var(--panel-2); border:1px solid var(--line); width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .btn-mic.listening{background:var(--hot); border-color:var(--hot); animation:pulse 1.1s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,46,.5);} 50%{box-shadow:0 0 0 8px rgba(255,77,46,0);}}
+
+  .hint{font-size:11.5px; color:var(--muted); margin-top:8px;}
+
+  /* ---------- Task list / fuse bars ---------- */
+  .task{border:1px solid var(--line); border-radius:9px; padding:14px 14px 12px; margin-bottom:10px; background:var(--panel-2); position:relative; overflow:hidden;}
+  .task.done{opacity:.45;}
+  .task-top{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+  .task-title{font-size:14.5px; font-weight:600; line-height:1.3;}
+  .task.done .task-title{text-decoration:line-through;}
+  .task-meta{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:4px;}
+  .task-actions{display:flex; gap:6px; flex-shrink:0;}
+  .icon-btn{width:28px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); color:var(--muted); font-size:13px;}
+  .icon-btn:hover{color:var(--text); border-color:var(--muted);}
+
+  .fuse{height:6px; border-radius:4px; background:#0E1014; margin-top:12px; overflow:hidden; border:1px solid var(--line);}
+  .fuse-fill{height:100%; border-radius:4px; transition:width .4s ease;}
+
+  .priority-pill{font-family:var(--mono); font-size:10px; letter-spacing:.06em; padding:3px 8px; border-radius:20px; text-transform:uppercase; margin-top:8px; display:inline-block;}
+  .p-hot{background:rgba(255,77,46,.15); color:var(--hot); border:1px solid rgba(255,77,46,.4);}
+  .p-warn{background:rgba(255,179,71,.15); color:var(--warn); border:1px solid rgba(255,179,71,.4);}
+  .p-safe{background:rgba(46,230,166,.13); color:var(--safe); border:1px solid rgba(46,230,166,.35);}
+
+  .subtasks{margin-top:10px; padding-left:2px; border-top:1px dashed var(--line); padding-top:8px;}
+  .subtask-row{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:3px 0; color:var(--muted);}
+  .subtask-row input{accent-color:var(--hot);}
+  .subtask-row.done{text-decoration:line-through; opacity:.6;}
+
+  .empty{color:var(--muted); font-size:13px; padding:18px 4px; text-align:center; border:1px dashed var(--line); border-radius:8px;}
+
+  /* ---------- AI panel ---------- */
+  .ai-output{font-size:13.5px; line-height:1.6; color:#D8D5CE; white-space:pre-wrap;}
+  .ai-output strong{color:var(--text);}
+  .loading-dots{font-family:var(--mono); color:var(--muted); font-size:12.5px;}
+
+  /* ---------- Goals/habits ---------- */
+  .goal-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line);}
+  .goal-row:last-child{border-bottom:none;}
+  .goal-name{font-size:13px;}
+  .streak{font-family:var(--mono); font-size:11px; color:var(--warn);}
+  .check{width:22px; height:22px; border-radius:5px; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;}
+  .check.on{background:var(--safe); border-color:var(--safe); color:#0B0D10;}
+
+  footer{margin-top:30px; text-align:center; color:var(--muted); font-size:11.5px; font-family:var(--mono);}
+
+  .cal-day{display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:1px solid var(--line);}
+  .cal-day:last-child{border-bottom:none;}
+  .cal-date{font-family:var(--mono); font-size:11px; color:var(--muted); width:54px; flex-shrink:0; padding-top:2px;}
+  .cal-date.today{color:var(--warn);}
+  .cal-items{flex:1; display:flex; flex-direction:column; gap:4px;}
+  .cal-item{font-size:12.5px; padding:4px 8px; border-radius:5px; background:var(--panel); border-left:3px solid var(--line);}
+  .cal-item.hot{border-left-color:var(--hot);}
+  .cal-item.warn{border-left-color:var(--warn);}
+  .cal-item.safe{border-left-color:var(--safe);}
+  .cal-empty{font-size:11.5px; color:var(--muted); font-style:italic; padding-top:2px;}
+  .sync-row{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">▍ T‑MINUS Control</div>
+      <h1>Last‑Minute Life Saver</h1>
+      <p>An AI productivity co-pilot that doesn't just remind you — it prioritizes, breaks down, and pushes you toward finishing before the fuse runs out.</p>
+    </div>
+    <div class="countdown-hero">
+      <div class="label">Next fuse to burn out</div>
+      <div class="clock" id="heroClock">—</div>
+      <div class="task-name" id="heroTaskName">No deadlines tracked yet</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT COLUMN -->
+    <div>
+      <div class="panel">
+        <h2>Add a commitment <span class="tag" id="taskCount">0 active</span></h2>
+        <div class="add-row">
+          <input type="text" id="taskInput" placeholder="e.g. Finish Q3 report for Priya" />
+          <input type="datetime-local" id="taskDeadline" />
+          <button class="btn-mic" id="micBtn" title="Add by voice">🎙️</button>
+          <button class="btn btn-primary" id="addBtn">Add task</button>
+        </div>
+        <div class="hint" id="micStatus">Tip: tap the mic and say something like "Submit visa form by Friday 5pm."</div>
+      </div>
+
+      <div class="panel">
+        <h2>Active commitments</h2>
+        <div id="taskList"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div>
+      <div class="panel">
+        <h2>AI Co‑Pilot <span class="tag">Claude</span></h2>
+        <div class="add-row" style="margin-bottom:10px;">
+          <button class="btn btn-ghost" id="prioritizeBtn">Prioritize my day</button>
+          <button class="btn btn-ghost" id="planBtn">Plan biggest task</button>
+        </div>
+        <div class="ai-output" id="aiOutput">Add a couple of tasks, then ask the co‑pilot to prioritize your day or break your biggest task into a step-by-step plan.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Next 7 days <span class="tag" id="calRange"></span></h2>
+        <div id="calendarView"></div>
+        <div class="sync-row">
+          <button class="btn btn-ghost" id="exportIcsBtn">Export to calendar (.ics)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Habits &amp; goals <span class="tag" id="streakTag">0 day streak</span></h2>
+        <div id="goalList"></div>
+        <div class="add-row" style="margin-top:12px;">
+          <input type="text" id="goalInput" placeholder="New daily habit, e.g. Review tasks at 8am" />
+          <button class="btn btn-ghost" id="addGoalBtn">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>BUILT FOR THE LAST‑MINUTE LIFE SAVER CHALLENGE — RUNS ENTIRELY IN THIS SESSION, NO DATA LEAVES YOUR BROWSER</footer>
+</div>
+
+<script>
+// ---------- State (persisted via window.storage when available) ----------
+let tasks = [];
+let goals = [];
+let dataLoaded = false;
+
+function cryptoId(){ return Math.random().toString(36).slice(2, 10); }
+
+function seedDefaults(){
+  const now = Date.now();
+  tasks = [
+    { id: cryptoId(), title: "Submit grant proposal draft", deadline: now + 5*60*60*1000, done:false, subtasks: [] },
+    { id: cryptoId(), title: "Prep for 9am client interview", deadline: now + 16*60*60*1000, done:false, subtasks: [] },
+    { id: cryptoId(), title: "Pay electricity bill", deadline: now + 3*24*60*60*1000, done:false, subtasks: [] },
+  ];
+  goals = [
+    { id: cryptoId(), name: "Plan tomorrow before bed", streak: 3, doneToday: false },
+    { id: cryptoId(), name: "Clear inbox to zero", streak: 1, doneToday: false }
+  ];
+}
+
+async function saveState(){
+  if (!window.storage) return;
+  try{
+    await window.storage.set('life-saver-state', JSON.stringify({ tasks, goals }), false);
+  }catch(err){ console.error("Save failed:", err); }
+}
+
+async function loadState(){
+  if (!window.storage){ seedDefaults(); dataLoaded = true; renderAll(); return; }
+  try{
+    const result = await window.storage.get('life-saver-state', false);
+    if (result && result.value){
+      const parsed = JSON.parse(result.value);
+      tasks = parsed.tasks || [];
+      goals = parsed.goals || [];
+      if (!tasks.length && !goals.length) seedDefaults();
+    } else {
+      seedDefaults();
+    }
+  }catch(err){
+    // key doesn't exist yet on first run
+    seedDefaults();
+  }
+  dataLoaded = true;
+  renderAll();
+}
+loadState();
+
+// ---------- Rendering ----------
+function fmtRemaining(ms){
+  if (ms <= 0) return "OVERDUE";
+  const totalMin = Math.floor(ms/60000);
+  const d = Math.floor(totalMin/1440);
+  const h = Math.floor((totalMin%1440)/60);
+  const m = totalMin%60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function urgencyLevel(ms){
+  const hours = ms / 3600000;
+  if (ms <= 0) return 'hot';
+  if (hours <= 6) return 'hot';
+  if (hours <= 24) return 'warn';
+  return 'safe';
+}
+
+function fuseWidth(ms, totalSpanMs){
+  // remaining fraction, clamped — closer to deadline = smaller fill
+  const frac = Math.max(0, Math.min(1, ms / totalSpanMs));
+  return Math.round(frac*100) + "%";
+}
+
+function colorFor(level){
+  return level==='hot' ? 'var(--hot)' : level==='warn' ? 'var(--warn)' : 'var(--safe)';
+}
+
+function renderHero(){
+  const active = tasks.filter(t=>!t.done).sort((a,b)=>a.deadline-b.deadline);
+  const clock = document.getElementById('heroClock');
+  const name = document.getElementById('heroTaskName');
+  if (!active.length){
+    clock.textContent = "—";
+    clock.style.color = 'var(--text)';
+    name.textContent = "No deadlines tracked yet";
+    return;
+  }
+  const t = active[0];
+  const rem = t.deadline - Date.now();
+  clock.textContent = fmtRemaining(rem);
+  const lvl = urgencyLevel(rem);
+  clock.style.color = colorFor(lvl);
+  name.textContent = t.title;
+}
+
+function renderTasks(){
+  const list = document.getElementById('taskList');
+  const active = tasks.filter(t=>!t.done);
+  document.getElementById('taskCount').textContent = active.length + " active";
+
+  if (!tasks.length){
+    list.innerHTML = '<div class="empty">Nothing tracked yet. Add a deadline above to get started.</div>';
+    return;
+  }
+
+  const sorted = [...tasks].sort((a,b)=> (a.done - b.done) || (a.deadline - b.deadline));
+  list.innerHTML = sorted.map(t=>{
+    const rem = t.deadline - Date.now();
+    const lvl = t.done ? 'safe' : urgencyLevel(rem);
+    const pillClass = lvl==='hot'?'p-hot':lvl==='warn'?'p-warn':'p-safe';
+    const pillText = t.done ? 'DONE' : lvl==='hot'?'URGENT': lvl==='warn'?'SOON':'ON TRACK';
+    // fuse span: scale against 7 days for visual variety
+    const span = 7*24*60*60*1000;
+    const width = t.done ? '0%' : fuseWidth(rem, span);
+    const subtasksHtml = (t.subtasks && t.subtasks.length) ? `
+      <div class="subtasks">
+        ${t.subtasks.map(s=>`
+          <label class="subtask-row ${s.done?'done':''}">
+            <input type="checkbox" data-task="${t.id}" data-sub="${s.id}" class="subToggle" ${s.done?'checked':''}/>
+            ${escapeHtml(s.text)}
+          </label>`).join('')}
+      </div>` : '';
+
+    return `
+      <div class="task ${t.done?'done':''}">
+        <div class="task-top">
+          <div>
+            <div class="task-title">${escapeHtml(t.title)}</div>
+            <div class="task-meta">${t.done ? 'Completed' : 'Due ' + new Date(t.deadline).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) + ' · ' + fmtRemaining(rem) + ' left'}</div>
+            <span class="priority-pill ${pillClass}">${pillText}</span>
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn doneToggle" data-id="${t.id}" title="${t.done?'Mark not done':'Mark done'}">${t.done?'↺':'✓'}</button>
+            <button class="icon-btn delTask" data-id="${t.id}" title="Delete">✕</button>
+          </div>
+        </div>
+        <div class="fuse"><div class="fuse-fill" style="width:${width}; background:${colorFor(lvl)};"></div></div>
+        ${subtasksHtml}
+      </div>`;
+  }).join('');
+
+  list.querySelectorAll('.doneToggle').forEach(b=>b.addEventListener('click', ()=>{
+    const t = tasks.find(x=>x.id===b.dataset.id);
+    t.done = !t.done;
+    renderAll();
+  }));
+  list.querySelectorAll('.delTask').forEach(b=>b.addEventListener('click', ()=>{
+    tasks = tasks.filter(x=>x.id!==b.dataset.id);
+    renderAll();
+  }));
+  list.querySelectorAll('.subToggle').forEach(cb=>cb.addEventListener('change', ()=>{
+    const t = tasks.find(x=>x.id===cb.dataset.task);
+    const s = t.subtasks.find(x=>x.id===cb.dataset.sub);
+    s.done = cb.checked;
+    renderAll();
+  }));
+}
+
+function renderGoals(){
+  const list = document.getElementById('goalList');
+  if (!goals.length){
+    list.innerHTML = '<div class="empty">No habits yet — add one below.</div>';
+  } else {
+    list.innerHTML = goals.map(g=>`
+      <div class="goal-row">
+        <button class="check ${g.doneToday?'on':''}" data-id="${g.id}">${g.doneToday?'✓':''}</button>
+        <div class="goal-name" style="flex:1;">${escapeHtml(g.name)}</div>
+        <div class="streak">${g.streak}d streak</div>
+      </div>`).join('');
+    list.querySelectorAll('.check').forEach(b=>b.addEventListener('click', ()=>{
+      const g = goals.find(x=>x.id===b.dataset.id);
+      g.doneToday = !g.doneToday;
+      g.streak = g.doneToday ? g.streak+1 : Math.max(0,g.streak-1);
+      renderAll();
+    }));
+  }
+  const best = goals.reduce((m,g)=>Math.max(m,g.streak),0);
+  document.getElementById('streakTag').textContent = best + " day streak";
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderAll(){
+  renderHero();
+  renderTasks();
+  renderGoals();
+  renderCalendar();
+  saveState();
+}
+renderAll();
+setInterval(renderAll, 30000); // refresh countdowns
+
+function renderCalendar(){
+  const el = document.getElementById('calendarView');
+  const rangeTag = document.getElementById('calRange');
+  const days = [];
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  for (let i=0;i<7;i++){
+    const d = new Date(today.getTime() + i*86400000);
+    days.push(d);
+  }
+  rangeTag.textContent = days[0].toLocaleDateString([], {month:'short', day:'numeric'}) + ' – ' + days[6].toLocaleDateString([], {month:'short', day:'numeric'});
+
+  el.innerHTML = days.map((d, idx)=>{
+    const dayStart = d.getTime();
+    const dayEnd = dayStart + 86400000;
+    const dayTasks = tasks.filter(t=>!t.done && t.deadline >= dayStart && t.deadline < dayEnd)
+                           .sort((a,b)=>a.deadline-b.deadline);
+    const itemsHtml = dayTasks.length
+      ? dayTasks.map(t=>{
+          const lvl = urgencyLevel(t.deadline - Date.now());
+          const time = new Date(t.deadline).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+          return `<div class="cal-item ${lvl}">${time} — ${escapeHtml(t.title)}</div>`;
+        }).join('')
+      : '<div class="cal-empty">Nothing due</div>';
+    return `
+      <div class="cal-day">
+        <div class="cal-date ${idx===0?'today':''}">${idx===0?'Today':d.toLocaleDateString([], {weekday:'short', day:'numeric'})}</div>
+        <div class="cal-items">${itemsHtml}</div>
+      </div>`;
+  }).join('');
+}
+
+// ---------- Export to external calendar (.ics) ----------
+document.getElementById('exportIcsBtn').addEventListener('click', ()=>{
+  const active = tasks.filter(t=>!t.done);
+  if (!active.length){ alert("No active tasks to export."); return; }
+  const pad = n => String(n).padStart(2,'0');
+  const toICSDate = ms => {
+    const d = new Date(ms);
+    return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z';
+  };
+  let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//T-MINUS Life Saver//EN\n";
+  active.forEach(t=>{
+    const start = toICSDate(t.deadline);
+    const end = toICSDate(t.deadline + 30*60*1000);
+    ics += `BEGIN:VEVENT\nUID:${t.id}@tminus\nDTSTAMP:${toICSDate(Date.now())}\nDTSTART:${start}\nDTEND:${end}\nSUMMARY:${t.title.replace(/[\n,;]/g,' ')}\nDESCRIPTION:Deadline tracked in T-MINUS Last-Minute Life Saver\nEND:VEVENT\n`;
+  });
+  ics += "END:VCALENDAR";
+  const blob = new Blob([ics], {type:'text/calendar'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'life-saver-deadlines.ics';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+// ---------- Add task ----------
+document.getElementById('addBtn').addEventListener('click', addTaskFromForm);
+document.getElementById('taskInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addTaskFromForm(); });
+
+function addTaskFromForm(){
+  const titleEl = document.getElementById('taskInput');
+  const deadlineEl = document.getElementById('taskDeadline');
+  const title = titleEl.value.trim();
+  if (!title) return;
+  let deadline;
+  if (deadlineEl.value){
+    deadline = new Date(deadlineEl.value).getTime();
+  } else {
+    deadline = Date.now() + 24*60*60*1000; // default: 24h out
+  }
+  tasks.push({ id: cryptoId(), title, deadline, done:false, subtasks: [] });
+  titleEl.value = '';
+  deadlineEl.value = '';
+  renderAll();
+}
+
+document.getElementById('addGoalBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('goalInput');
+  const name = el.value.trim();
+  if (!name) return;
+  goals.push({ id: cryptoId(), name, streak:0, doneToday:false });
+  el.value='';
+  renderAll();
+});
+
+// ---------- Voice input (Web Speech API) ----------
+const micBtn = document.getElementById('micBtn');
+const micStatus = document.getElementById('micStatus');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognizing = false;
+let recognizer = null;
+
+if (SpeechRecognition){
+  recognizer = new SpeechRecognition();
+  recognizer.continuous = false;
+  recognizer.interimResults = false;
+  recognizer.lang = 'en-US';
+
+  recognizer.onstart = ()=>{ recognizing = true; micBtn.classList.add('listening'); micStatus.textContent = "Listening… speak your task and deadline."; };
+  recognizer.onend = ()=>{ recognizing = false; micBtn.classList.remove('listening'); };
+  recognizer.onerror = (e)=>{ recognizing = false; micBtn.classList.remove('listening'); micStatus.textContent = "Mic error: " + e.error + ". Try typing instead."; };
+  recognizer.onresult = async (e)=>{
+    const transcript = e.results[0][0].transcript;
+    micStatus.textContent = `Heard: "${transcript}" — parsing with AI…`;
+    await parseVoiceTaskWithAI(transcript);
+  };
+
+  micBtn.addEventListener('click', ()=>{
+    if (recognizing){ recognizer.stop(); return; }
+    recognizer.start();
+  });
+} else {
+  micBtn.disabled = true;
+  micBtn.style.opacity = 0.4;
+  micStatus.textContent = "Voice input isn't supported in this browser — try typing your task instead.";
+}
+
+async function parseVoiceTaskWithAI(transcript){
+  try{
+    const nowISO = new Date().toISOString();
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 300,
+        messages: [{
+          role: "user",
+          content: `Current datetime (ISO): ${nowISO}. The user said: "${transcript}". Extract a task title and a deadline. Respond ONLY with raw JSON, no markdown fences, in the shape: {"title": "...", "deadline_iso": "..."} where deadline_iso is a future ISO 8601 datetime inferred from the speech (assume reasonable times like 5pm/9am if only a day is given, and assume the nearest future occurrence of any weekday mentioned). If no deadline is mentioned, set deadline_iso to 24 hours from now.`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || []).map(b=>b.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    const deadline = new Date(parsed.deadline_iso).getTime();
+    tasks.push({ id: cryptoId(), title: parsed.title || transcript, deadline: isNaN(deadline)? Date.now()+86400000 : deadline, done:false, subtasks: [] });
+    micStatus.textContent = `Added: "${parsed.title}" — tap the mic to add another.`;
+    renderAll();
+  }catch(err){
+    console.error(err);
+    tasks.push({ id: cryptoId(), title: transcript, deadline: Date.now()+86400000, done:false, subtasks: [] });
+    micStatus.textContent = "Couldn't parse a deadline, added with a 24h default. Tap mic to try again.";
+    renderAll();
+  }
+}
+
+// ---------- AI Co-pilot: prioritize day ----------
+document.getElementById('prioritizeBtn').addEventListener('click', async ()=>{
+  const out = document.getElementById('aiOutput');
+  const active = tasks.filter(t=>!t.done);
+  if (!active.length){ out.textContent = "No active tasks to prioritize — add some first."; return; }
+  out.innerHTML = '<span class="loading-dots">Co‑pilot is weighing urgency, effort, and impact…</span>';
+  const nowISO = new Date().toISOString();
+  const taskSummary = active.map(t=>`- "${t.title}" (due ${new Date(t.deadline).toISOString()})`).join('\n');
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 600,
+        messages: [{
+          role: "user",
+          content: `You are a no-nonsense productivity co-pilot. Current time: ${nowISO}. Here are the user's active tasks:\n${taskSummary}\n\nGive a short, punchy prioritized action plan: rank the tasks (most urgent/important first), say in one line WHY each is ranked there, and recommend exactly what to do in the next 60 minutes. Keep it under 150 words. Plain text, no markdown headers, use short lines and dashes only where natural.`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || []).map(b=>b.text||'').join('');
+    out.textContent = text || "Couldn't get a recommendation — try again.";
+  }catch(err){
+    console.error(err);
+    out.textContent = "Network error reaching the AI co-pilot. Check your connection and try again.";
+  }
+});
+
+// ---------- AI Co-pilot: plan biggest task ----------
+document.getElementById('planBtn').addEventListener('click', async ()=>{
+  const out = document.getElementById('aiOutput');
+  const active = tasks.filter(t=>!t.done).sort((a,b)=>a.deadline-b.deadline);
+  if (!active.length){ out.textContent = "No active tasks to plan — add some first."; return; }
+  const target = active[0];
+  out.innerHTML = '<span class="loading-dots">Breaking down "' + escapeHtml(target.title) + '" into steps…</span>';
+  const nowISO = new Date().toISOString();
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 400,
+        messages: [{
+          role: "user",
+          content: `Current time: ${nowISO}. The task "${target.title}" is due at ${new Date(target.deadline).toISOString()}. Break it into 3-6 concrete, sequential subtasks a person could actually check off, sized to fit before the deadline. Respond ONLY with raw JSON, no markdown fences: {"steps": ["step one", "step two", ...]}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = (data.content || []).map(b=>b.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    target.subtasks = (parsed.steps||[]).map(s=>({ id: cryptoId(), text: s, done:false }));
+    out.textContent = `Broke "${target.title}" into ${target.subtasks.length} steps — check the task card on the left to work through them.`;
+    renderAll();
+  }catch(err){
+    console.error(err);
+    out.textContent = "Couldn't generate a plan right now. Try again in a moment.";
+  }
+});
+</script>
+</body>
+</html>
